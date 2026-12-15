@@ -31,9 +31,8 @@ app.innerHTML = `
 
     <section data-panel="tasks" role="tabpanel">
       <div class="filters" role="group" aria-label="Filter tasks">
-        <button data-filter="all" type="button">All</button>
-        <button data-filter="active" type="button">Active</button>
-        <button data-filter="done" type="button">Done</button>
+        <button data-filter="active" type="button">To do</button>
+        <button data-filter="done" type="button">Done <span id="done-count" class="badge"></span></button>
       </div>
       <ul id="list" class="task-list"></ul>
       <footer>
@@ -74,6 +73,7 @@ const list = $<HTMLUListElement>("#list");
 const count = $<HTMLSpanElement>("#count");
 const clearDone = $<HTMLButtonElement>("#clear-done");
 const futureCount = $<HTMLSpanElement>("#future-count");
+const doneCountEl = $<HTMLSpanElement>("#done-count");
 const monthLabel = $<HTMLHeadingElement>("#month-label");
 const cal = $<HTMLDivElement>("#cal");
 const dayHeading = $<HTMLHeadingElement>("#day-heading");
@@ -86,7 +86,7 @@ const panels = app.querySelectorAll<HTMLElement>("[data-panel]");
 initThemeToggle($<HTMLButtonElement>("#theme-toggle"));
 
 let view: View = "tasks";
-let filter: Filter = "all";
+let filter: Filter = "active";
 let current: readonly Task[] = [];
 let month = startOfMonth(new Date());
 let selectedDay = todayKey();
@@ -137,18 +137,30 @@ function fillList(ul: HTMLUListElement, tasks: readonly Task[], emptyText: strin
 }
 
 function renderTasksView(): void {
-  fillList(list, applyFilter(current, filter), current.length === 0 ? "No tasks yet." : "Nothing here.");
   const remaining = current.filter((t) => !t.done).length;
-  count.textContent = `${remaining} ${remaining === 1 ? "task" : "tasks"} left`;
-  clearDone.hidden = !current.some((t) => t.done);
+  const doneCount = current.length - remaining;
+  const empty =
+    filter === "done"
+      ? "No completed tasks yet."
+      : doneCount
+        ? "All done! Nothing left to do."
+        : "No tasks yet.";
+  fillList(list, applyFilter(current, filter), empty);
+  count.textContent =
+    filter === "done"
+      ? `${doneCount} completed`
+      : `${remaining} ${remaining === 1 ? "task" : "tasks"} left`;
+  doneCountEl.textContent = doneCount ? String(doneCount) : "";
+  clearDone.hidden = filter !== "done" || doneCount === 0;
   filterButtons.forEach((b) => b.classList.toggle("active", b.dataset.filter === filter));
 }
 
 function renderCalendarView(today: string): void {
   monthLabel.textContent = month.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-  cal.replaceChildren(renderCalendar(month, current, selectedDay, today));
+  const open = applyFilter(current, "active"); // done tasks live only under Done
+  cal.replaceChildren(renderCalendar(month, open, selectedDay, today));
   dayHeading.textContent = formatHeading(selectedDay);
-  fillList(dayList, current.filter((t) => t.due === selectedDay), "Nothing scheduled for this day.", false);
+  fillList(dayList, open.filter((t) => t.due === selectedDay), "Nothing scheduled for this day.", false);
 }
 
 function renderFutureView(upcoming: Task[]): void {

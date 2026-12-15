@@ -6,7 +6,7 @@ Live at https://tajhooper-lab.github.io/hello/ (deployed by GitHub Actions on ev
 
 ## Features
 
-- Add, complete, filter and delete tasks
+- Add, complete and delete tasks; completed tasks move to the Done list and leave every other view
 - Optional due dates; overdue tasks are flagged
 - **Calendar** tab: month view showing tasks on their dates; click a day to see or add tasks for it
 - **Future** tab: upcoming tasks grouped by date

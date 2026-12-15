@@ -9,7 +9,7 @@ export interface Task {
   due?: string;
 }
 
-export type Filter = "all" | "active" | "done";
+export type Filter = "active" | "done";
 
 const STORAGE_KEY = "ts-web-app:tasks";
 
@@ -83,15 +83,9 @@ function isTask(value: unknown): value is Task {
   );
 }
 
+/** Done tasks only ever appear under the "done" filter. */
 export function applyFilter(tasks: readonly Task[], filter: Filter): Task[] {
-  switch (filter) {
-    case "active":
-      return tasks.filter((t) => !t.done);
-    case "done":
-      return tasks.filter((t) => t.done);
-    case "all":
-      return [...tasks];
-  }
+  return tasks.filter((t) => (filter === "done" ? t.done : !t.done));
 }
 
 /** Tasks due after today that are not done yet, soonest first. */
