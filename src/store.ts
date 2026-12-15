@@ -1,8 +1,12 @@
+import { isValidKey } from "./dates";
+
 export interface Task {
   id: string;
   title: string;
   done: boolean;
   createdAt: number;
+  /** Optional due date as a local YYYY-MM-DD string. */
+  due?: string;
 }
 
 export type Filter = "all" | "active" | "done";
@@ -35,13 +39,17 @@ export class TaskStore {
     return () => this.listeners.delete(listener);
   }
 
-  add(title: string): void {
+  add(title: string, due?: string): void {
     const trimmed = title.trim();
     if (!trimmed) return;
-    this.update([
-      ...this.tasks,
-      { id: crypto.randomUUID(), title: trimmed, done: false, createdAt: Date.now() },
-    ]);
+    const task: Task = {
+      id: crypto.randomUUID(),
+      title: trimmed,
+      done: false,
+      createdAt: Date.now(),
+    };
+    if (due && isValidKey(due)) task.due = due;
+    this.update([...this.tasks, task]);
   }
 
   toggle(id: string): void {
@@ -70,7 +78,8 @@ function isTask(value: unknown): value is Task {
     typeof v.id === "string" &&
     typeof v.title === "string" &&
     typeof v.done === "boolean" &&
-    typeof v.createdAt === "number"
+    typeof v.createdAt === "number" &&
+    (v.due === undefined || (typeof v.due === "string" && isValidKey(v.due)))
   );
 }
 
@@ -83,4 +92,11 @@ export function applyFilter(tasks: readonly Task[], filter: Filter): Task[] {
     case "all":
       return [...tasks];
   }
+}
+
+/** Tasks due after today that are not done yet, soonest first. */
+export function futureTasks(tasks: readonly Task[], today: string): Task[] {
+  return tasks
+    .filter((t): t is Task & { due: string } => !t.done && !!t.due && t.due > today)
+    .sort((a, b) => a.due.localeCompare(b.due) || a.createdAt - b.createdAt);
 }
